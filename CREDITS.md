@@ -1,0 +1,2 @@
+# Source attribution
+The submitted advanced source files (1) and (2) are identical and explicitly credit Team Debugging Dynamos: Tasmiya Rashed Ramisha, Shams Ibtehaj and Hasibul Kabir. The consolidated implementation was generated with ChatGPT assistance from the supplied project requirements and prototypes. The authorship of the other prototypes is not established by their contents. Retain this attribution and confirm permission to publish or reuse any third-party work; no license is assumed.

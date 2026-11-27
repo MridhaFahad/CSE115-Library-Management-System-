@@ -1,0 +1,1 @@
+PASS: six process-level scenarios (authentication, CRUD, search, sort, loans, reviews, persistence, validation, corrupt database)

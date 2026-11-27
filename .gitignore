@@ -1,0 +1,12 @@
+*.exe
+*.o
+/library
+/library.db
+/library.tmp
+/library.bak
+/password.txt
+*.aux
+*.log
+*.toc
+*.out
+__pycache__/

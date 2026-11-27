@@ -1,0 +1,133 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,tabularx,xcolor,hyperref,fancyhdr,listings}
+\definecolor{navy}{HTML}{16334A}
+\definecolor{teal}{HTML}{007E85}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal}
+\pagestyle{fancy}\fancyhf{}\lhead{\small Library Management System}\rhead{\small C11 / Technical report}\cfoot{\thepage}\setlength{\headheight}{15pt}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,rulecolor=\color{teal},columns=fullflexible}
+\setlength{\parskip}{6pt}\setlength{\parindent}{0pt}
+\begin{document}
+\begin{titlepage}
+\color{navy}\vspace*{25mm}
+{\large SOFTWARE ENGINEERING PROJECT REPORT}\par\vspace{8mm}\hrule\vspace{12mm}
+{\Huge\bfseries Library Management System\par}\vspace{5mm}
+{\Large Console application in C programming\par}\vspace{15mm}
+{\large Technical design, implementation, validation and deployment}\par
+\vfill
+\begin{tabular}{ll}Language & ISO C11 \\ Interface & Command-line interface \\ Storage & Local binary database \\ Report date & 27 November 2026 \\ Version & Consolidated revision 1.0\end{tabular}
+\vfill\hrule\vspace{5mm}
+{\small Prepared from the supplied project prototypes. Original source attribution is retained in the repository's CREDITS.md.}
+\end{titlepage}
+\section*{Abstract}
+This project implements a menu-driven library management application in C. It unifies book and member administration, catalogue search, sorting, book lending, returns and reviews into a single executable. The original prototypes contain unsafe input operations, inconsistent persistence and loan integrity defects. The revised implementation uses bounded input, unique integer identifiers, capacity checks, a validated local database and role-specific menus. Six automated process-level scenarios passed on Linux with GCC using strict compiler warnings. The result is intended for educational use rather than deployment as a production library service.
+\tableofcontents
+\clearpage
+\section{Introduction and objectives}
+Manual catalogue management makes it difficult to maintain consistent information about books, borrowers and available copies. A small console-based system illustrates how structured records, algorithms and persistent storage can solve this problem without a separate database server.
+
+The objectives are to maintain book and member records, find records efficiently at classroom scale, preserve changes across restarts, prevent invalid loans and provide a repeatable build and test workflow. The scope is a single local operator or member session at a time. The application does not implement fines, due dates, network access or production-grade identity verification.
+\section{Audit of submitted files}
+\begin{tabularx}{\linewidth}{p{.32\linewidth}X}
+\toprule Artifact & Finding \\\midrule
+Versions (1) and (2) & Identical SHA-256 hashes; advanced admin/member menus, lending and reviews. \\
+Version (3) & Book catalogue prototype with edit, search and sort. \\
+Untitled1444.c & In-memory book/member CRUD and quantity-based lending. \\
+Books.txt & Inconsistent headers, fields and record boundaries; not reliably importable. \\
+password.txt & Plaintext credential; excluded from publication. \\
+Three EXE and three O files & Windows PE executables and COFF objects; inspected as file types, not executed. \\\bottomrule
+\end{tabularx}
+\subsection{Defects and remediation}
+\begin{tabularx}{\linewidth}{p{.34\linewidth}X}
+\toprule Original defect & Revised approach \\\midrule
+Unbounded gets and scanf & Bounded fgets, length checks and strtol validation. \\
+Null file access; invalid fclose & Check open, read, write and close results. \\
+Integer scanf into char & Integer menu variables with range validation. \\
+Review pointer stored as int & Review record with book ID, member ID and text. \\
+Hardcoded administrator password & Environment variable; no shipped credential. \\
+Duplicate or invalid IDs & Unique positive identifiers. \\
+Incorrect return ownership & Match both member ID and book ID. \\
+Array overflow & Explicit collection and per-member limits. \\
+Stale catalogue count and sorting & Load one consistent store and sort actual records. \\
+Windows-only console calls & Standard C interface; platform-specific rename fallback only. \\\bottomrule
+\end{tabularx}
+\clearpage
+\section{Requirements and architecture}
+\subsection{Functional requirements}
+Administrators can create, modify, delete, list and search books and members, issue and return books, list active loans, sort the catalogue and read reviews. Members can list and search books, borrow and return their own loans, inspect their active loans and submit or read reviews. The main menu supports login, logout and exit. The application loads stored data at startup and saves each accepted modification.
+\subsection{Logical architecture}
+\begin{center}
+\setlength{\fboxsep}{10pt}
+\fbox{\begin{minipage}{.76\linewidth}\centering\textbf{Console interface}\\ Main menu, administrator menu, member menu\end{minipage}}\\[4pt]$\downarrow$\\[4pt]
+\fbox{\begin{minipage}{.76\linewidth}\centering\textbf{Business logic}\\ Catalogue, members, search, sorting, loans, reviews\end{minipage}}\\[4pt]$\downarrow$\\[4pt]
+\fbox{\begin{minipage}{.76\linewidth}\centering\textbf{Validation and storage}\\ Unique IDs, referential integrity, capacity, save/load\end{minipage}}\\[4pt]$\downarrow$\\[4pt]
+\fbox{\texttt{library.db} (local persistent store)}
+\end{center}
+The system uses a single C translation unit with small functions grouped by responsibility. This avoids competing main functions and keeps the build simple. There are no external C library dependencies beyond the standard library.
+\section{Data model}
+\begin{tabularx}{\linewidth}{p{.20\linewidth}X}
+\toprule Structure & Fields and purpose \\\midrule
+Book & Positive ID, title, author, total copy quantity. \\
+Member & Positive ID, name, email. \\
+Loan & Book ID and member ID; one active loan per pair. \\
+Review & Book ID, member ID, review text. \\
+Store & Four arrays and four record counts. \\\bottomrule
+\end{tabularx}
+Each array holds up to 1,000 records. Text fields accept up to 99 bytes, and reviews up to 159 bytes. Each member may hold at most ten distinct active loans. A book ID is a local identifier rather than a validated ISBN. Book and member records each have a one-to-many relationship with loans and reviews. Available quantity equals total quantity minus the number of active loans for that book.
+\clearpage
+\section{Implementation and algorithms}
+\subsection{Input and authentication}
+The line helper accepts complete lines, rejects oversized or blank input and drains oversized lines. The numeric helper uses strtol and checks conversion errors and range. Administrator access requires an environment-supplied password. Member access compares a registered ID and exact name. This is demonstration identification, not strong authentication; passwords are visible when entered.
+\subsection{Catalogue and member operations}
+Lookup scans the relevant array for an ID. Add checks capacity and uniqueness before creating a record. Edit preserves the identifier and prevents total copies from falling below outstanding loans. Delete refuses records referenced by active loans and removes associated reviews. Search performs case-insensitive byte-wise substring matching for textual fields or exact ID matching. Sorting uses the standard library qsort with a comparator that avoids subtraction overflow.
+\subsection{Lending and returns}
+\begin{enumerate}
+\item Resolve the book and member IDs; reject missing records.
+\item For a loan, reject a duplicate pair, exhausted stock or exceeded limits.
+\item Append the pair and derive availability from the active loan count.
+\item For a return, find the exact pair and remove it by swapping with the last active record.
+\item Validate and save the resulting state. If saving fails, restore the previous in-memory state.
+\end{enumerate}
+This design avoids storing book titles in loan records, so changing a title does not invalidate a return. Availability is derived rather than stored separately, reducing inconsistent state.
+\subsection{Persistence}
+The database starts with an eight-byte version marker followed by the Store structure. The loader validates the marker, exact size, record counts, IDs, text termination, referential integrity and loan limits. Corrupt data causes startup to fail instead of silently overwriting the original. Save writes a temporary file, checks the result, then renames it to the database. On Windows a backup/rename fallback is provided. The database is ABI-dependent and does not guarantee crash durability. It is not suitable for concurrent access.
+\subsection{Complexity}
+Let $B,M,L,R$ denote counts of books, members, loans and reviews. ID lookup is linear in its collection. Listing books with availability costs $O(BL+B)$; search adds text matching costs. A loan lookup is $O(L)$ after record lookup. Sorting delegates to qsort; its complexity is implementation-dependent. Full validation scans records and repeatedly checks references and loan counts, so it can be quadratic at the configured scale. Every write serializes the fixed-size Store.
+\clearpage
+\section{Testing and results}
+The revised source was compiled on Linux with the following command, with no warnings or errors:
+\begin{lstlisting}
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror library.c -o library
+python tests/test.py ./library
+\end{lstlisting}
+\begin{tabularx}{\linewidth}{p{.12\linewidth}Xp{.14\linewidth}}
+\toprule Case & Tested behavior & Result \\\midrule
+T01 & Incorrect password, empty catalogue, book/member creation, duplicate ID, sorting & Pass \\
+T02 & Restart, member login, borrowing, duplicate/out-of-stock rejection, review, incorrect return & Pass \\
+T03 & Active-loan deletion restriction, invalid quantity, edit and loan listing & Pass \\
+T04 & Return, repeated return rejection, reviews, search and deletion & Pass \\
+T05 & Restart and nonnumeric menu input & Pass \\
+T06 & Corrupt database rejected at startup & Pass \\\bottomrule
+\end{tabularx}
+These six scenarios are automated integration checks, not exhaustive verification. Windows CI is included but has not been executed locally. No claim is made that all possible inputs or storage failures have been tested.
+\section{Execution and GitHub deployment}
+On Linux or macOS, build using GCC and set the administrator credential in the shell:
+\begin{lstlisting}
+export LMS_ADMIN_PASSWORD='choose-your-own-password'
+./library
+\end{lstlisting}
+On Windows with MinGW-w64 GCC and PowerShell:
+\begin{lstlisting}
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror library.c -o library.exe
+$env:LMS_ADMIN_PASSWORD = 'choose-your-own-password'
+.\library.exe
+\end{lstlisting}
+Create a new GitHub repository, extract the project archive, and push the files including hidden configuration directories. The CI workflow compiles and tests on Linux and Windows. Do not upload credentials, private database files or generated executables. Keep the original attribution and verify publication rights before sharing publicly.
+\section{Limitations and future work}
+Future work includes secure member passwords, hidden password entry, portable text or SQLite storage, due dates, loan history, fine calculation, transaction durability and concurrent access. The old malformed catalogue has not been migrated. The revised system begins with an empty database; any valid legacy entries should be verified and entered manually.
+\section{Conclusion}
+The consolidated project preserves the educational purpose and the principal functions of the supplied prototypes while addressing their main correctness defects. The validated data model, repeatable build, automated test suite, documentation and source attribution provide a maintainable foundation for a GitHub repository.
+\section*{References and provenance}
+Supplied C source files: Library-Management-System (1), (2), (3), and Untitled1444; accompanying Books.txt and password.txt. Advanced prototype credits: Team Debugging Dynamos (Tasmiya Rashed Ramisha, Shams Ibtehaj, Hasibul Kabir). Revised implementation and report generated with ChatGPT assistance. See CREDITS.md. C language reference: ISO/IEC 9899:2011 (C11).
+\end{document}
