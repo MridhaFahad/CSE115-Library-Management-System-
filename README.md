@@ -1,5 +1,5 @@
 # Library Management System in C
-A consolidated C11 console project with book and member management, search, sorting, borrowing, returning and reviews. See [report](docs/report.pdf) and [credits](CREDITS.md).
+A consolidated CSE115 console project with book and member management, search, sorting, borrowing, returning and reviews. See [report](docs/report.pdf) and [credits](CREDITS.md).
 
 ## Run
 Install GCC (MinGW-w64 on Windows). Open a terminal in this folder.
